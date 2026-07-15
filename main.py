@@ -1,7 +1,8 @@
-from typing import List
+from json import dumps
+from typing import List, Any
 from fastapi import FastAPI
 from pydantic import BaseModel
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 
 class TaskCreate(BaseModel):
@@ -19,7 +20,19 @@ class TaskResponse(BaseModel):
     done: bool
 
 
-app = FastAPI()
+class PrettyJSONResponse(Response):
+    media_type = "application/json"
+
+    def render(self, content: Any) -> bytes:
+        return (
+            dumps(
+                content,
+                indent=2,
+            ) + "\n"
+        ).encode("utf-8")
+
+
+app = FastAPI(default_response_class=PrettyJSONResponse)
 tasks = [
     {"task_id": 1, "title": "Water plants", "done": False},
     {"task_id": 2, "title": "Wash car", "done": True},
