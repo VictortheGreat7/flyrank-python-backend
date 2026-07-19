@@ -28,7 +28,8 @@ class PrettyJSONResponse(Response):
             dumps(
                 content,
                 indent=2,
-            ) + "\n"
+            )
+            + "\n"
         ).encode("utf-8")
 
 
@@ -47,8 +48,13 @@ async def root():
 
 
 @app.get("/tasks", response_model=List[TaskResponse])
-async def get_tasks():
-    return tasks
+async def get_tasks(done: bool | None = None):
+    result = tasks
+
+    if done is not None:
+        result = [task for task in tasks if task["done"] == done]
+
+    return result
 
 
 @app.get("/tasks/{task_id}", response_model=TaskResponse)
@@ -63,6 +69,7 @@ async def get_task(task_id: int):
 @app.post("/tasks", status_code=201, response_model=TaskResponse)
 async def create_task(task: TaskCreate):
     global task_id_counter
+
     if task.title is None or not task.title.strip():
         return JSONResponse(
             status_code=400, content={"Bad Request": "Title is required"}
