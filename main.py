@@ -48,11 +48,14 @@ async def root():
 
 
 @app.get("/tasks", response_model=List[TaskResponse])
-async def get_tasks(done: bool | None = None):
+async def get_tasks(done: bool | None = None, search: str | None = None):
     result = tasks
 
     if done is not None:
         result = [task for task in tasks if task["done"] == done]
+
+    if search is not None:
+        result = [task for task in tasks if search.lower() in task["title"].lower()]
 
     return result
 
