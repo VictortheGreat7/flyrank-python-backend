@@ -22,4 +22,4 @@ content-type: application/json
 {"task_id":1,"title":"Water plants","done":false}
 ```
 
-![Swagger UI](./screenshots/swagger_ui.png)
+![Swagger UI](./screenshots/Swagger_UI.png)

@@ -5,6 +5,14 @@ from pydantic import BaseModel
 from fastapi.responses import JSONResponse, Response
 
 
+def create_task_dict():
+    return [
+        {"task_id": 1, "title": "Water plants", "done": False},
+        {"task_id": 2, "title": "Wash car", "done": True},
+        {"task_id": 3, "title": "Do laundry", "done": False},
+    ]
+
+
 class TaskCreate(BaseModel):
     title: str | None = None
 
@@ -34,11 +42,7 @@ class PrettyJSONResponse(Response):
 
 
 app = FastAPI(default_response_class=PrettyJSONResponse)
-tasks = [
-    {"task_id": 1, "title": "Water plants", "done": False},
-    {"task_id": 2, "title": "Wash car", "done": True},
-    {"task_id": 3, "title": "Do laundry", "done": False},
-]
+tasks = create_task_dict()
 task_id_counter = max((t["task_id"] for t in tasks), default=0)
 
 
@@ -92,6 +96,16 @@ async def create_task(task: TaskCreate):
     task_id_counter = new_task["task_id"]
 
     return new_task
+
+
+@app.post("/reset", response_model=List[TaskResponse])
+async def reset_tasks():
+    global tasks, task_id_counter
+
+    tasks = create_task_dict()
+    task_id_counter = max((t["task_id"] for t in tasks), default=0)
+
+    return tasks
 
 
 @app.put("/tasks/{task_id}", response_model=TaskResponse)
