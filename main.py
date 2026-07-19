@@ -69,6 +69,15 @@ async def get_task(task_id: int):
     return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})
 
 
+@app.get("/stats")
+async def get_stats():
+    return {
+        "total": len(tasks),
+        "done": sum(task["done"] for task in tasks),
+        "open": sum(not task["done"] for task in tasks),
+    }
+
+
 @app.post("/tasks", status_code=201, response_model=TaskResponse)
 async def create_task(task: TaskCreate):
     global task_id_counter
