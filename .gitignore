@@ -13,4 +13,4 @@ wheels/
 .ruff_cache
 
 # Database
-tasks.db
+*.db

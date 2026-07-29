@@ -124,19 +124,17 @@ async def get_stats():
 
 
 @app.post("/tasks", status_code=201, response_model=Tasks)
-async def create_task(task: TaskCreate):
-    global task_id_counter
+async def create_task(payload: TaskCreate, session: Session = Depends(get_session)):
+    task = Tasks.model_validate(payload)
 
     if task.title is None or not task.title.strip():
-        return JSONResponse(
-            status_code=400, content={"Bad Request": "Title is required"}
-        )
+        raise HTTPException(status_code=400, detail="Bad Request: Title is required")
 
-    new_task = {"task_id": task_id_counter + 1, "title": task.title, "done": False}
-    tasks.append(new_task)
-    task_id_counter = new_task["task_id"]
+    session.add(task)
+    session.commit()
+    session.refresh(task)
 
-    return new_task
+    return task
 
 
 @app.post("/reset", response_model=list[Tasks])
