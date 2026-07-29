@@ -3,7 +3,7 @@ from json import dumps
 from typing import Any
 
 from fastapi import FastAPI, Depends, HTTPException
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import Response
 from sqlmodel import Field, Session, SQLModel, create_engine, select
 
 
@@ -83,7 +83,7 @@ async def root():
     return {
         "name": "Task API",
         "version": "1.0",
-        "endpoints": ["/tasks", "/tasks/{id}"],
+        "endpoints": ["/tasks", "/tasks/{id}", "/health"],
     }
 
 
@@ -106,7 +106,7 @@ async def get_tasks(
 
 @app.get("/tasks/{task_id}", response_model=Tasks)
 async def get_task(task_id: int, session: Session = Depends(get_session)):
-    task = session.exec(select(Tasks).where(Tasks.task_id == task_id)).first()
+    task = session.get(Tasks, task_id)
 
     if not task:
         raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
@@ -125,10 +125,10 @@ async def get_stats():
 
 @app.post("/tasks", status_code=201, response_model=Tasks)
 async def create_task(payload: TaskCreate, session: Session = Depends(get_session)):
-    task = Tasks.model_validate(payload)
-
-    if task.title is None or not task.title.strip():
+    if payload.title is None or not payload.title.strip():
         raise HTTPException(status_code=400, detail="Bad Request: Title is required")
+
+    task = Tasks.model_validate(payload)
 
     session.add(task)
     session.commit()
@@ -148,36 +148,41 @@ async def reset_tasks():
 
 
 @app.put("/tasks/{task_id}", response_model=Tasks)
-async def update_task(task_id: int, update: TaskUpdate):
-    for task in tasks:
-        if task["task_id"] == task_id:
-            if update.title is not None:
-                if not update.title.strip():
-                    return JSONResponse(
-                        status_code=400, content={"error": "Title cannot be empty"}
-                    )
-                task["title"] = update.title
+async def update_task(
+    task_id: int, update: TaskUpdate, session: Session = Depends(get_session)
+):
+    task = session.get(Tasks, task_id)
 
-            if update.done is not None:
-                task["done"] = update.done
+    if not task:
+        raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
 
-            if update.title is None and update.done is None:
-                return JSONResponse(
-                    status_code=400, content={"error": "No fields to update"}
-                )
-            return task
+    updates = update.model_dump(exclude_unset=True)
 
-    return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})
+    if not updates:
+        raise HTTPException(status_code=400, detail="No fields to update")
+
+    if "title" in updates and not updates["title"].strip():
+        raise HTTPException(status_code=400, detail="Title cannot be empty")
+
+    for key, value in updates.items():
+        setattr(task, key, value)
+
+    session.add(task)
+    session.commit()
+    session.refresh(task)
+
+    return task
 
 
 @app.delete("/tasks/{task_id}", status_code=204)
-async def delete_task(task_id: int):
-    for task in tasks:
-        if task["task_id"] == task_id:
-            tasks.remove(task)
-            return
+async def delete_task(task_id: int, session: Session = Depends(get_session)):
+    task = session.get(Tasks, task_id)
 
-    return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})
+    if not task:
+        raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+
+    session.delete(task)
+    session.commit()
 
 
 @app.get("/health")
