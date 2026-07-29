@@ -1,31 +1,46 @@
+from contextlib import asynccontextmanager
 from json import dumps
-from typing import List, Any
+from typing import Any
+
 from fastapi import FastAPI
-from pydantic import BaseModel
 from fastapi.responses import JSONResponse, Response
+from sqlmodel import Field, Session, SQLModel, create_engine, select
 
 
-def create_task_dict():
-    return [
-        {"task_id": 1, "title": "Water plants", "done": False},
-        {"task_id": 2, "title": "Wash car", "done": True},
-        {"task_id": 3, "title": "Do laundry", "done": False},
-    ]
+class Tasks(SQLModel, table=True):
+    task_id: int | None = Field(default=None, primary_key=True)
+    title: str = Field(index=True)
+    done: bool = Field(default=False, index=True)
 
 
-class TaskCreate(BaseModel):
+class TaskCreate(SQLModel):
     title: str | None = None
 
 
-class TaskUpdate(BaseModel):
+class TaskUpdate(SQLModel):
     title: str | None = None
     done: bool | None = None
 
 
-class TaskResponse(BaseModel):
-    task_id: int
-    title: str
-    done: bool
+engine = create_engine("sqlite:///./tasks.db", echo=True)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    SQLModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        exists = session.exec(select(Tasks.task_id).limit(1)).first()
+
+        if exists is None:
+            session.add_all([
+                Tasks(title="Water plants", done=False),
+                Tasks(title="Wash car", done=True),
+                Tasks(title="Do laundry", done=False),
+            ])
+            session.commit()
+
+    yield
 
 
 class PrettyJSONResponse(Response):
@@ -41,7 +56,17 @@ class PrettyJSONResponse(Response):
         ).encode("utf-8")
 
 
-app = FastAPI(default_response_class=PrettyJSONResponse)
+app = FastAPI(default_response_class=PrettyJSONResponse, lifespan=lifespan)
+
+
+def create_task_dict():
+    return [
+        {"task_id": 1, "title": "Water plants", "done": False},
+        {"task_id": 2, "title": "Wash car", "done": True},
+        {"task_id": 3, "title": "Do laundry", "done": False},
+    ]
+
+
 tasks = create_task_dict()
 task_id_counter = max((t["task_id"] for t in tasks), default=0)
 
@@ -51,7 +76,7 @@ async def root():
     return {"name": "Task API", "version": "1.0", "endpoints": ["/tasks"]}
 
 
-@app.get("/tasks", response_model=List[TaskResponse])
+@app.get("/tasks", response_model=list[Tasks])
 async def get_tasks(done: bool | None = None, search: str | None = None):
     result = tasks
 
@@ -64,7 +89,7 @@ async def get_tasks(done: bool | None = None, search: str | None = None):
     return result
 
 
-@app.get("/tasks/{task_id}", response_model=TaskResponse)
+@app.get("/tasks/{task_id}", response_model=Tasks)
 async def get_task(task_id: int):
     for task in tasks:
         if task["task_id"] == task_id:
@@ -82,7 +107,7 @@ async def get_stats():
     }
 
 
-@app.post("/tasks", status_code=201, response_model=TaskResponse)
+@app.post("/tasks", status_code=201, response_model=Tasks)
 async def create_task(task: TaskCreate):
     global task_id_counter
 
@@ -98,7 +123,7 @@ async def create_task(task: TaskCreate):
     return new_task
 
 
-@app.post("/reset", response_model=List[TaskResponse])
+@app.post("/reset", response_model=list[Tasks])
 async def reset_tasks():
     global tasks, task_id_counter
 
@@ -108,7 +133,7 @@ async def reset_tasks():
     return tasks
 
 
-@app.put("/tasks/{task_id}", response_model=TaskResponse)
+@app.put("/tasks/{task_id}", response_model=Tasks)
 async def update_task(task_id: int, update: TaskUpdate):
     for task in tasks:
         if task["task_id"] == task_id:
