@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from json import dumps
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.responses import JSONResponse, Response
 from sqlmodel import Field, Session, SQLModel, create_engine, select
 
@@ -33,11 +33,13 @@ async def lifespan(app: FastAPI):
         exists = session.exec(select(Tasks.task_id).limit(1)).first()
 
         if exists is None:
-            session.add_all([
-                Tasks(title="Water plants", done=False),
-                Tasks(title="Wash car", done=True),
-                Tasks(title="Do laundry", done=False),
-            ])
+            session.add_all(
+                [
+                    Tasks(title="Water plants", done=False),
+                    Tasks(title="Wash car", done=True),
+                    Tasks(title="Do laundry", done=False),
+                ]
+            )
             session.commit()
 
     yield
@@ -67,35 +69,49 @@ def create_task_dict():
     ]
 
 
+def get_session():
+    with Session(engine) as session:
+        yield session
+
+
 tasks = create_task_dict()
 task_id_counter = max((t["task_id"] for t in tasks), default=0)
 
 
 @app.get("/")
 async def root():
-    return {"name": "Task API", "version": "1.0", "endpoints": ["/tasks"]}
+    return {
+        "name": "Task API",
+        "version": "1.0",
+        "endpoints": ["/tasks", "/tasks/{id}"],
+    }
 
 
 @app.get("/tasks", response_model=list[Tasks])
-async def get_tasks(done: bool | None = None, search: str | None = None):
-    result = tasks
+async def get_tasks(
+    done: bool | None = None,
+    search: str | None = None,
+    session: Session = Depends(get_session),
+):
+    result = select(Tasks)
 
     if done is not None:
-        result = [task for task in tasks if task["done"] == done]
+        result = result.where(Tasks.done == done)
 
     if search is not None:
-        result = [task for task in tasks if search.lower() in task["title"].lower()]
+        result = result.where(Tasks.title.ilike(f"%{search}%"))
 
-    return result
+    return session.exec(result).all()
 
 
 @app.get("/tasks/{task_id}", response_model=Tasks)
-async def get_task(task_id: int):
-    for task in tasks:
-        if task["task_id"] == task_id:
-            return task
+async def get_task(task_id: int, session: Session = Depends(get_session)):
+    task = session.exec(select(Tasks).where(Tasks.task_id == task_id)).first()
 
-    return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})
+    if not task:
+        raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+
+    return task
 
 
 @app.get("/stats")

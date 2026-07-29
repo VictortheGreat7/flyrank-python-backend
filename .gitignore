@@ -11,3 +11,6 @@ wheels/
 
 # ruff-generated files
 .ruff_cache
+
+# Database
+tasks.db
