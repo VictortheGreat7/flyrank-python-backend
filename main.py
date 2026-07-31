@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from json import dumps
 from typing import Any
 
@@ -7,10 +8,16 @@ from fastapi.responses import Response
 from sqlmodel import Field, Session, SQLModel, create_engine, select, func, case
 
 
+def utc_now():
+    return datetime.now(timezone.utc)
+
+
 class Tasks(SQLModel, table=True):
     task_id: int | None = Field(default=None, primary_key=True)
     title: str = Field(index=True)
     done: bool = Field(default=False, index=True)
+    created_at: datetime = Field(default_factory=utc_now, index=True, nullable=False)
+    updated_at: datetime = Field(default_factory=utc_now, index=True, nullable=False)
 
 
 class TaskCreate(SQLModel):
@@ -176,6 +183,8 @@ async def update_task(
 
     for key, value in updates.items():
         setattr(task, key, value)
+
+    task.updated_at = utc_now()
 
     session.add(task)
     session.commit()

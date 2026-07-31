@@ -48,6 +48,11 @@ I ran a delete query on all done tasks. The browser returned information on erro
 DELETE FROM tasks WHERE done = 1;
 ```
 
+### Cost of Table Shape Change
+
+- Adding new columns to an existing database table (changing the shape of a table) causes an internal server error
+- The server will still startup but because the server is expected to return a list of tasks with very different keys - keys representing columns the existing table did not have - it will instead raise an operational error.
+
 ## AI vs me
 
 ### Prompt
