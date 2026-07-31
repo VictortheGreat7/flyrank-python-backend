@@ -24,6 +24,18 @@ content-type: application/json
 
 ![Swagger UI](./screenshots/Swagger_UI.png)
 
+### DB Browser Query Example
+
+![DB Browser](./screenshots/DB_Browser.png)
+
+I ran a delete query on all done tasks. The browser returned information on errors during execution (of which there was none), the result of the execution (which was a success, took 68 milliseconds to run and affected just one row), and what lines in the SQL query were executed (which just line 1 because the query was a single line)
+
+***Query***
+
+```sql
+DELETE FROM tasks WHERE done = 1;
+```
+
 ## AI vs me
 
 ### Prompt
