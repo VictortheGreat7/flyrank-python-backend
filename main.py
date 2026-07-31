@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.responses import Response
-from sqlmodel import Field, Session, SQLModel, create_engine, select
+from sqlmodel import Field, Session, SQLModel, create_engine, select, func, case
 
 
 class Tasks(SQLModel, table=True):
@@ -100,7 +100,7 @@ async def get_tasks(
     if search is not None:
         result = result.where(Tasks.title.ilike(f"%{search}%"))
 
-    result = result.order_by(Tasks.title)
+    result = result.order_by(func.lower(Tasks.title))
 
     return session.exec(result).all()
 
@@ -116,11 +116,20 @@ async def get_task(task_id: int, session: Session = Depends(get_session)):
 
 
 @app.get("/stats")
-async def get_stats():
+async def get_stats(
+    session: Session = Depends(get_session),
+):
+    statement = select(
+        func.count(Tasks.task_id).label("total"),
+        func.sum(case((Tasks.done == True, 1), else_=0)).label("completed"),
+    )
+
+    stats = session.exec(statement).one()
+
     return {
-        "total": len(tasks),
-        "done": sum(task["done"] for task in tasks),
-        "open": sum(not task["done"] for task in tasks),
+        "total": stats.total,
+        "done": stats.completed,
+        "open": stats.total - stats.completed,
     }
 
 
