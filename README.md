@@ -2,24 +2,36 @@
 
 ## What this is
 
-A simple API server that waits requests and sends back responses.
+A simple To-Do API server that waits for requests and sends back responses. It uses SQLite as a database to avoid any complicated database setup while enabling data persistence regardless of server restarts. The database lives on single file called `task.db` that is created automatically at server startup.
 
 ## How to install and run it
 
 - Clone this repository
 - Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
-- Run `uv run fastapi dev` in the terminal to spin it up
-- You can test the API using `curl` commands like `curl -i http://localhost:8000/tasks/1` in a different terminal or by opening it in your browser with the URL `http://localhost:8000/docs`
+- Run `uv sync` in the cloned repository
+- Run `uv run fastapi dev` in the terminal to startup the server
+- You can test the API using `curl` commands like `curl -i http://localhost:8000/tasks` in a different terminal or by opening it in your browser with the URL `http://localhost:8000/docs`
 
 ```bash
-victorthegreat@VictortheGreat:~/flyrank-python-backend$ curl -i http://localhost:8000/tasks/1
+victorthegreat@VictortheGreat:~/flyrank-python-backend$ curl -i http://localhost:8000/tasks
 HTTP/1.1 200 OK
-date: Wed, 15 Jul 2026 17:15:18 GMT
+date: Fri, 31 Jul 2026 18:45:23 GMT
 server: uvicorn
-content-length: 49
+content-length: 149
 content-type: application/json
 
-{"task_id":1,"title":"Water plants","done":false}
+[
+  {
+    "done": false,
+    "task_id": 1,
+    "title": "Water plants"
+  },
+  {
+    "done": false,
+    "task_id": 3,
+    "title": "Do laundry"
+  }
+]
 ```
 
 ![Swagger UI](./screenshots/Swagger_UI.png)
