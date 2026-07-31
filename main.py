@@ -100,6 +100,8 @@ async def get_tasks(
     if search is not None:
         result = result.where(Tasks.title.ilike(f"%{search}%"))
 
+    result = result.order_by(Tasks.title)
+
     return session.exec(result).all()
 
 
