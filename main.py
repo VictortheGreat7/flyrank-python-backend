@@ -97,7 +97,6 @@ async def get_tasks(
 
     if done is not None:
         result = result.where(Tasks.done == done)
-
     if search is not None:
         result = result.where(Tasks.title.ilike(f"%{search}%"))
 
