@@ -163,9 +163,10 @@ async def reset_tasks(session: Session = Depends(get_session)):
 async def update_task(
     task_id: int, update: TaskUpdate, session: Session = Depends(get_session)
 ):
-    task = session.get(Tasks, task_id)
+    statement = select(Tasks).where(Tasks.task_id == task_id)
+    task = session.exec(statement).first()
 
-    if not task:
+    if task is None:
         raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
 
     updates = update.model_dump(exclude_unset=True)
