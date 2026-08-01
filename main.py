@@ -1,13 +1,13 @@
+import os
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from json import dumps
 from typing import Any
-from dotenv import load_dotenv
-import os
 
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import Response
-from sqlmodel import Field, Session, SQLModel, case, create_engine, func, select, delete
+from sqlmodel import Field, Session, SQLModel, case, create_engine, delete, func, select
 
 
 def utc_now():
@@ -107,9 +107,10 @@ async def get_tasks(
 
 @app.get("/tasks/{task_id}", response_model=Tasks)
 async def get_task(task_id: int, session: Session = Depends(get_session)):
-    task = session.get(Tasks, task_id)
+    statement = select(Tasks).where(Tasks.task_id == task_id)
+    task = session.exec(statement).first()
 
-    if not task:
+    if task is None:
         raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
 
     return task
