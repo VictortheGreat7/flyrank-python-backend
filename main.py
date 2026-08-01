@@ -2,6 +2,8 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from json import dumps
 from typing import Any
+from dotenv import load_dotenv
+import os
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import Response
@@ -29,7 +31,11 @@ class TaskUpdate(SQLModel):
     done: bool | None = None
 
 
-engine = create_engine("sqlite:///./tasks.db", echo=True)
+load_dotenv()
+
+
+DATABASE_URL = os.environ["DATABASE_URL"]
+engine = create_engine(DATABASE_URL, echo=True)
 seed = [
     Tasks(title="Water plants", done=False),
     Tasks(title="Wash car", done=True),
