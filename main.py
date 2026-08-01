@@ -5,7 +5,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import Response
-from sqlmodel import Field, Session, SQLModel, case, create_engine, func, select
+from sqlmodel import Field, Session, SQLModel, case, create_engine, func, select, delete
 
 
 def utc_now():
@@ -30,6 +30,11 @@ class TaskUpdate(SQLModel):
 
 
 engine = create_engine("sqlite:///./tasks.db", echo=True)
+seed = [
+    Tasks(title="Water plants", done=False),
+    Tasks(title="Wash car", done=True),
+    Tasks(title="Do laundry", done=False),
+]
 
 
 @asynccontextmanager
@@ -40,13 +45,7 @@ async def lifespan(app: FastAPI):
         exists = session.exec(select(Tasks.task_id).limit(1)).first()
 
         if exists is None:
-            session.add_all(
-                [
-                    Tasks(title="Water plants", done=False),
-                    Tasks(title="Wash car", done=True),
-                    Tasks(title="Do laundry", done=False),
-                ]
-            )
+            session.add_all(seed)
             session.commit()
 
     yield
@@ -68,21 +67,9 @@ class PrettyJSONResponse(Response):
 app = FastAPI(default_response_class=PrettyJSONResponse, lifespan=lifespan)
 
 
-def create_task_dict():
-    return [
-        {"task_id": 1, "title": "Water plants", "done": False},
-        {"task_id": 2, "title": "Wash car", "done": True},
-        {"task_id": 3, "title": "Do laundry", "done": False},
-    ]
-
-
 def get_session():
     with Session(engine) as session:
         yield session
-
-
-tasks = create_task_dict()
-task_id_counter = max((t["task_id"] for t in tasks), default=0)
 
 
 @app.get("/")
@@ -90,7 +77,7 @@ async def root():
     return {
         "name": "Task API",
         "version": "1.0",
-        "endpoints": ["/tasks", "/tasks/{id}", "/health"],
+        "endpoints": ["/tasks", "/tasks/{id}", "/health", "/stats", "/reset"],
     }
 
 
@@ -155,13 +142,14 @@ async def create_task(payload: TaskCreate, session: Session = Depends(get_sessio
 
 
 @app.post("/reset", response_model=list[Tasks])
-async def reset_tasks():
-    global tasks, task_id_counter
+async def reset_tasks(session: Session = Depends(get_session)):
+    session.exec(delete(Tasks))
+    session.commit()
 
-    tasks = create_task_dict()
-    task_id_counter = max((t["task_id"] for t in tasks), default=0)
+    session.add_all(seed)
+    session.commit()
 
-    return tasks
+    return session.exec(select(Tasks)).all()
 
 
 @app.put("/tasks/{task_id}", response_model=Tasks)
