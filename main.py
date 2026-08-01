@@ -1,15 +1,15 @@
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from json import dumps
 from typing import Any
 
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import Response
-from sqlmodel import Field, Session, SQLModel, create_engine, select, func, case
+from sqlmodel import Field, Session, SQLModel, case, create_engine, func, select
 
 
 def utc_now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Tasks(SQLModel, table=True):

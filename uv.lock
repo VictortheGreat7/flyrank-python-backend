@@ -14,14 +14,26 @@ version = "0.1.0"
 source = { virtual = "ai-version" }
 dependencies = [
     { name = "fastapi" },
+    { name = "sqlmodel" },
     { name = "uvicorn" },
+    { name = "visidata" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "httpx" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.139.0" },
+    { name = "sqlmodel", specifier = ">=0.0.39" },
     { name = "uvicorn", specifier = ">=0.51.0" },
+    { name = "visidata", specifier = ">=3.4" },
 ]
+
+[package.metadata.requires-dev]
+dev = [{ name = "httpx", specifier = ">=0.28.1" }]
 
 [[package]]
 name = "annotated-doc"

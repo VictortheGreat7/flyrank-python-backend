@@ -55,7 +55,7 @@ DELETE FROM tasks WHERE done = 1;
 
 ## AI vs me
 
-### Prompt
+### Prompt 1 (Recreating the API)
 
 ```txt
 Build a to-do list API using FastAPI. It should have functionalities to create, read, update, and delete tasks. The API should use in-memory storage. There should also be a root endpoint that describes the API (name, version, and available resource endpoints) and a health endpoint. Use the appropriate status codes for successes and errors. Endpoints will be tested by me using curl and Swagger UI.
@@ -85,8 +85,20 @@ Validation Requirements:
 Use uv for the Python Environment setup and all files including the API should be placed in a directory called ai-version in the /home/victorthegreat/flyrank-python-backend directory
 ```
 
-### Differences
+***Differences from mine***
 
-- **No Pre-filled tasks:** I forgot to specify that
-- **Moved validation rules to Pydantic model classes:** Instead of having validation handled in the route functions, it encapsulated them in the Pydantic model base classes.
-- **Uses FastAPI's HTTPException for error responses:** Instead of returning a JSONResponse for errors, it raises FastAPI's builtin HTTPException method to generate them.
+- **What it did better:** It encapsulated content validation rules in the Pydantic model base classes and it chose to raise FastAPI's builtin HTTPException method to generate error responses.
+- **What it got wrong:** It did not use 400 status code for empty or invalid body cases. It probably thought the 422 status code that Pydantic returns by default for invalid types was enough.
+- **What my prompt forgot to specify:** I forgot to specify that it should have pre-filled tasks.
+
+### Prompt 2 (Replacing in-memory with a SQLite Database)
+
+```txt
+I want you to use an sqlite database called tasks.db instead of in-memory. Use sqlmodel. make sure the table and database exists at startup and is created in the case that it is not. also seed in tasks if the table is empty at startup. when implementing changes to the endpoints ensure that the queries are safe from injection. also ensure to keep the behaviour on all endpoints identical to when in-memory was used.
+```
+
+***Differences from mine***
+
+- **What it did better:** It changed just the Task class from a BaseModel to a SQLModel, acknowledging that the models have different purposes and only one of them should represent an Object-Relational Mapping (ORM) entity. I now see the merit of having a Task class and a TaskResponse class. One could say it was thinking ahead in the last prompt response by thoroughly separating concerns.
+- **What it got wrong:** This might be nitpicking but it is the only wrong thing I can make out. It called the order_by method when returning all tasks in the `GET /tasks` function. It did not ask it to do that.
+- **What my prompt forgot to specify:** I forgot to specify that it should use a 400 status code for empty and invalid body cases this time.
