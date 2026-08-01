@@ -53,6 +53,45 @@ DELETE FROM tasks WHERE done = 1;
 - Adding new columns to an existing database table (changing the shape of a table) causes an internal server error
 - The server will still startup but because the server is expected to return a list of tasks with very different keys - keys representing columns the existing table did not have - it will instead raise an operational error.
 
+### Example Docker command outputs from creating and running a Postgres container
+
+```bash
+victorthegreat@VictortheGreat:~/flyrank-python-backend$ docker run --name taskdb -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=tasks -p 5432:5432 -v taskdata:/var/lib/postgresql -d postgres:alpine
+Unable to find image 'postgres:alpine' locally
+alpine: Pulling from library/postgres
+55afa1ecc21d: Pull complete 
+c789cfcee1a8: Pull complete 
+21225587b6ee: Pull complete 
+8c4cf0b70797: Pull complete 
+d5392b8b2486: Pull complete 
+76b8b44efa5a: Pull complete 
+d5c3772878da: Pull complete 
+9530417d1dbb: Pull complete 
+c24407d2ec97: Pull complete 
+71608f5c0921: Download complete 
+32a5a1abaaf0: Download complete 
+Digest: sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
+Status: Downloaded newer image for postgres:alpine
+cc9873fceb1a3b5b32434e9366ba162789be8ae49621eafe5dfefd5b0d8deff7
+victorthegreat@VictortheGreat:~/flyrank-python-backend$ docker ps
+CONTAINER ID   IMAGE             COMMAND                  CREATED          STATUS          PORTS                                         NAMES
+cc9873fceb1a   postgres:alpine   "docker-entrypoint.s…"   27 seconds ago   Up 21 seconds   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp   taskdb
+victorthegreat@VictortheGreat:~/flyrank-python-backend$ docker stop cc9873fceb1a
+cc9873fceb1a
+victorthegreat@VictortheGreat:~/flyrank-python-backend$ docker start taskdb
+taskdb
+victorthegreat@VictortheGreat:~/flyrank-python-backend$ docker exec -it taskdb psql -U postgres -d tasks
+psql (18.4)
+Type "help" for help.
+
+tasks=# \dt
+Did not find any tables.
+tasks=# \q
+victorthegreat@VictortheGreat:~/flyrank-python-backend$ docker stop taskdb
+taskdb
+victorthegreat@VictortheGreat:~/flyrank-python-backend$
+```
+
 ## AI vs me
 
 ### Prompt 1 (Recreating the API)
