@@ -10,6 +10,9 @@ from fastapi.responses import Response
 from sqlmodel import Field, Session, SQLModel, case, create_engine, delete, func, select
 
 
+load_dotenv()
+
+
 def utc_now():
     return datetime.now(UTC)
 
@@ -31,16 +34,18 @@ class TaskUpdate(SQLModel):
     done: bool | None = None
 
 
-load_dotenv()
-
-
 DATABASE_URL = os.environ["DATABASE_URL"]
-engine = create_engine(DATABASE_URL, echo=True)
-seed = [
-    Tasks(title="Water plants", done=False),
-    Tasks(title="Wash car", done=True),
-    Tasks(title="Do laundry", done=False),
-]
+def seed_tasks():
+    return [
+        Tasks(title="Water plants", done=False),
+        Tasks(title="Wash car", done=True),
+        Tasks(title="Do laundry", done=False),
+    ]
+
+engine = create_engine(
+    DATABASE_URL,
+    echo=os.getenv("SHOW_SQL_LOGS", "false").lower() == "true",
+)
 
 
 @asynccontextmanager
@@ -51,7 +56,7 @@ async def lifespan(app: FastAPI):
         exists = session.exec(select(Tasks.task_id).limit(1)).first()
 
         if exists is None:
-            session.add_all(seed)
+            session.add_all(seed_tasks())
             session.commit()
 
     yield
@@ -153,7 +158,7 @@ async def reset_tasks(session: Session = Depends(get_session)):
     session.exec(delete(Tasks))
     session.commit()
 
-    session.add_all(seed)
+    session.add_all(seed_tasks())
     session.commit()
 
     return session.exec(select(Tasks)).all()
