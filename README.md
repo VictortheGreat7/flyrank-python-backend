@@ -73,6 +73,11 @@ content-type: application/json
 - Adding new columns to an existing database table (changing the shape of a table) causes an internal server error
 - The server will still startup but because the server is expected to return a list of tasks with very different keys - keys representing columns the existing table did not have - it will instead raise an operational error.
 
+### Why volumes exist
+
+- Specifying a volume ensures data persistence.
+- If you don't specify a volume, you risk having inconsistent data becuase `docker compose up` will create a volume for every database container (when you recreate or scale up your database container)
+
 ### Example Docker command outputs from creating and running a Postgres container
 
 ```bash
