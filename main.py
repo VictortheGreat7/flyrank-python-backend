@@ -7,7 +7,7 @@ from typing import Any
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import Response
-from sqlmodel import Field, Session, SQLModel, case, create_engine, delete, func, select
+from sqlmodel import Field, Session, SQLModel, case, create_engine, delete, func, select, literal
 
 
 load_dotenv()
@@ -206,5 +206,14 @@ async def delete_task(task_id: int, session: Session = Depends(get_session)):
 
 
 @app.get("/health")
-async def health():
-    return {"status": "ok"}
+async def health(session: Session = Depends(get_session)):
+    try:
+        session.exec(select(literal(1))).one()
+        return {"db": "ok"}
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "db": "unreachable",
+            },
+        )
