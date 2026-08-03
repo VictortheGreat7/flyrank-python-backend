@@ -5,8 +5,10 @@ services:
       - "8000:8000"
     environment:
       DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
     depends_on:
       - db
+      - redis
 
   db:
     image: postgres:18-alpine
@@ -16,6 +18,9 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - taskdata:/var/lib/postgresql
+  
+  redis:
+    image: redis:8-alpine
 
 volumes:
   taskdata:

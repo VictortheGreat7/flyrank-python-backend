@@ -1,4 +1,8 @@
 import os
+import redis
+import asyncio
+import logging
+from redis.asyncio import Redis
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from json import dumps
@@ -21,6 +25,21 @@ from sqlmodel import (
 
 
 load_dotenv()
+
+
+logger = logging.getLogger("uvicorn")
+REDIS_URL = os.environ["REDIS_URL"]
+
+
+async def ping_redis_once():
+    try:
+        redis = Redis.from_url(REDIS_URL)
+        pong = await redis.ping()
+        logger.info("Redis reachable: %s", pong)
+    except Exception as e:
+        logger.warning("Redis ping failed: %s", e)
+    finally:
+        await redis.aclose()
 
 
 def utc_now():
@@ -71,6 +90,8 @@ async def lifespan(app: FastAPI):
         if exists is None:
             session.add_all(seed_tasks())
             session.commit()
+
+    asyncio.create_task(ping_redis_once())
 
     yield
 
