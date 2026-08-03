@@ -2,51 +2,71 @@
 
 ## What this is
 
-A simple To-Do API server that waits for requests and sends back responses. It uses SQLite as a database to avoid any complicated database setup while enabling data persistence regardless of server restarts. The database lives on single file called `task.db` that is created automatically at server startup.
+A simple To-Do API server that waits for requests and sends back responses. Contanerized using Docker, it uses a Postgres Docker container as a database to avoid any complicated database setup while enabling data persistence regardless of server restarts. The database lives in a Docker volume that is created automatically during `docker compose up`.
 
 ## How to install and run it
 
-- Clone this repository
-- Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
-- Run `uv sync` in the cloned repository
-- Run `uv run fastapi dev` in the terminal to startup the server
-- You can test the API using `curl` commands like `curl -i http://localhost:8000/tasks` in a different terminal or by opening it in your browser with the URL `http://localhost:8000/docs`
+- Clone this repository.
+- Create a `.env` file in the cloned repository, copy the content of `.env.example` into it and set all the variables with your desired values.
+- Run `docker compose up -d` in the terminal to startup the server.
+- You can test the API using `curl` commands like `curl -i http://localhost:8000/tasks` in your terminal or by opening it in your browser with the URL `http://localhost:8000/docs`.
+
+### Available Endpoints
+
+| Method | Endpoint | Description | Request Body | Query Parameters | Success Response |
+|--------|----------|-------------|--------------|------------------|------------------|
+| GET | `/` | Returns API metadata and available endpoints. | None | None | `200 OK` |
+| GET | `/tasks` | Returns all tasks. Can filter by completion status and search by title. | None | `done` (bool, optional), `search` (string, optional) | `200 OK` → `Task[]` |
+| GET | `/tasks/{task_id}` | Returns a single task by ID. | None | None | `200 OK` → `Task` |
+| POST | `/tasks` | Creates a new task. | `{ "title": "string" }` | None | `201 Created` → `Task` |
+| PUT | `/tasks/{task_id}` | Updates an existing task. Supports partial updates. | `{ "title": "string", "done": true }` (both optional, at least one required) | None | `200 OK` → `Task` |
+| DELETE | `/tasks/{task_id}` | Deletes a task by ID. | None | None | `204 No Content` |
+| GET | `/stats` | Returns task statistics (total, completed, open). | None | None | `200 OK` |
+| POST | `/reset` | Deletes all tasks and reseeds the database with default tasks. | None | None | `200 OK` → `Task[]` |
+| GET | `/health` | Health check endpoint. | None | None | `200 OK` |
+
+### Example Request Output
 
 ```bash
 victorthegreat@VictortheGreat:~/flyrank-python-backend$ curl -i http://localhost:8000/tasks
 HTTP/1.1 200 OK
-date: Fri, 31 Jul 2026 18:45:23 GMT
+date: Mon, 03 Aug 2026 10:05:54 GMT
 server: uvicorn
-content-length: 149
+content-length: 506
 content-type: application/json
 
 [
   {
+    "updated_at": "2026-08-03T09:00:37.815816",
+    "title": "Do laundry",
     "done": false,
-    "task_id": 1,
-    "title": "Water plants"
+    "created_at": "2026-08-03T09:00:37.815783",
+    "task_id": 3
   },
   {
+    "updated_at": "2026-08-03T09:00:37.815711",
+    "title": "Wash car",
+    "done": true,
+    "created_at": "2026-08-03T09:00:37.815695",
+    "task_id": 2
+  },
+  {
+    "updated_at": "2026-08-03T09:00:37.815533",
+    "title": "Water plants",
     "done": false,
-    "task_id": 3,
-    "title": "Do laundry"
+    "created_at": "2026-08-03T09:00:37.815509",
+    "task_id": 1
   }
 ]
 ```
 
+### Swagger UI 
+
 ![Swagger UI](./screenshots/Swagger_UI.png)
 
-### DB Browser Query Example
+### DBeaver Screenshot of Data in the Postgres Database
 
-![DB Browser](./screenshots/DB_Browser.png)
-
-I ran a delete query on all done tasks. The browser returned information on errors during execution (of which there was none), the result of the execution (which was a success, took 68 milliseconds to run and affected just one row), and what lines in the SQL query were executed (which just line 1 because the query was a single line)
-
-***Query***
-
-```sql
-DELETE FROM tasks WHERE done = 1;
-```
+![DB Beaver](./screenshots/DBeaver.png)
 
 ### Cost of Table Shape Change
 
