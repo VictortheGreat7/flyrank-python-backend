@@ -1,4 +1,7 @@
-FROM python:3.14-slim
+# -------------------------------------------------------
+# Stage 1: Build the application and install dependencies
+# -------------------------------------------------------
+FROM python:3.14-slim AS builder
 
 # Copy uv binary
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
@@ -11,6 +14,17 @@ COPY pyproject.toml uv.lock ./
 
 # Install dependencies using uv
 RUN uv sync --frozen --no-dev --compile-bytecode
+
+
+# ---------------------------------
+# Stage 2: Create the runtime image
+# ---------------------------------
+FROM python:3.14-slim
+
+WORKDIR /app
+
+# Copy the virtual environment from the builder stage
+COPY --from=builder /app/.venv /app/.venv
 
 # Copy the application
 COPY main.py ./
