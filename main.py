@@ -7,7 +7,17 @@ from typing import Any
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import Response
-from sqlmodel import Field, Session, SQLModel, case, create_engine, delete, func, select, literal
+from sqlmodel import (
+    Field,
+    Session,
+    SQLModel,
+    case,
+    create_engine,
+    delete,
+    func,
+    select,
+    literal,
+)
 
 
 load_dotenv()
@@ -19,7 +29,7 @@ def utc_now():
 
 class Tasks(SQLModel, table=True):
     task_id: int | None = Field(default=None, primary_key=True)
-    title: str = Field(index=True)
+    title: str = Field()
     done: bool = Field(default=False, index=True)
     created_at: datetime = Field(default_factory=utc_now, index=True, nullable=False)
     updated_at: datetime = Field(default_factory=utc_now, index=True, nullable=False)
@@ -35,12 +45,15 @@ class TaskUpdate(SQLModel):
 
 
 DATABASE_URL = os.environ["DATABASE_URL"]
+
+
 def seed_tasks():
     return [
         Tasks(title="Water plants", done=False),
         Tasks(title="Wash car", done=True),
         Tasks(title="Do laundry", done=False),
     ]
+
 
 engine = create_engine(
     DATABASE_URL,

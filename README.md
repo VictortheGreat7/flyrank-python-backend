@@ -60,7 +60,7 @@ content-type: application/json
 ]
 ```
 
-### Swagger UI 
+### Swagger UI
 
 ![Swagger UI](./screenshots/Swagger_UI.png)
 
