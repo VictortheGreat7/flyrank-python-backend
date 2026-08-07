@@ -1,12 +1,35 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, field_validator, model_validator
+from sqlalchemy import URL
 from sqlmodel import Field, Session, SQLModel, create_engine, select
 
-DATABASE_URL = "sqlite:///tasks.db"
+POSTGRES_USER = os.environ.get("POSTGRES_USER", "todo")
+POSTGRES_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "todo")
+POSTGRES_HOST = os.environ.get("POSTGRES_HOST", "localhost")
+POSTGRES_PORT = os.environ.get("POSTGRES_PORT", "5432")
+POSTGRES_DB = os.environ.get("POSTGRES_DB", "todo")
 
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+
+def build_database_url() -> str:
+    if "DATABASE_URL" in os.environ:
+        return os.environ["DATABASE_URL"]
+    url = URL.create(
+        "postgresql+psycopg",
+        username=POSTGRES_USER,
+        password=POSTGRES_PASSWORD,
+        host=POSTGRES_HOST,
+        port=int(POSTGRES_PORT),
+        database=POSTGRES_DB,
+    )
+    return url.render_as_string(hide_password=False)
+
+
+DATABASE_URL = build_database_url()
+
+engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 
 SEED_TASKS = [
     {"description": "Buy groceries", "completed": False},

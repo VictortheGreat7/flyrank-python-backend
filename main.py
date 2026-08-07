@@ -1,5 +1,4 @@
 import os
-import redis
 import asyncio
 import logging
 from redis.asyncio import Redis
@@ -32,8 +31,8 @@ REDIS_URL = os.environ["REDIS_URL"]
 
 
 async def ping_redis_once():
+    redis = Redis.from_url(REDIS_URL)
     try:
-        redis = Redis.from_url(REDIS_URL)
         pong = await redis.ping()
         logger.info("Redis reachable: %s", pong)
     except Exception as e:

@@ -153,7 +153,7 @@ Use uv for the Python Environment setup and all files including the API should b
 
 - **What it did better:** It encapsulated content validation rules in the Pydantic model base classes and it chose to raise FastAPI's builtin HTTPException method to generate error responses.
 - **What it got wrong:** It did not use 400 status code for empty or invalid body cases. It probably thought the 422 status code that Pydantic returns by default for invalid types was enough.
-- **What my prompt forgot to specify:** I forgot to specify that it should have pre-filled tasks.
+- **What I forgot to specify:** I forgot to specify that it should have pre-filled tasks.
 
 ### Prompt 2 (Replacing in-memory with a SQLite Database)
 
@@ -164,5 +164,17 @@ I want you to use an sqlite database called tasks.db instead of in-memory. Use s
 ***Differences from mine***
 
 - **What it did better:** It changed just the Task class from a BaseModel to a SQLModel, acknowledging that the models have different purposes and only one of them should represent an Object-Relational Mapping (ORM) entity. I now see the merit of having a Task class and a TaskResponse class. One could say it was thinking ahead in the last prompt response by thoroughly separating concerns.
-- **What it got wrong:** This might be nitpicking but it is the only wrong thing I can make out. It called the order_by method when returning all tasks in the `GET /tasks` function. It did not ask it to do that.
-- **What my prompt forgot to specify:** I forgot to specify that it should use a 400 status code for empty and invalid body cases this time.
+- **What it got wrong:** This might be nitpicking but it is the only wrong thing I can make out. It called the `order_by` method when returning all tasks in the `GET /tasks` function. It did not ask it to do that.
+- **What I forgot to specify:** I forgot to specify that it should use a 400 status code for empty and invalid body cases this time.
+
+### Prompt 3 (Containerizing the stack)
+
+```txt
+Now, containerize the API onto Postgres using docker compose. Ensure the seed-once-and-only-when-empty rule, the endpoints still have the expected behaviour, ensure data security (use parameterized quries if needed), passwords and other credentials come from a .env (avoid hardcoding credentials), data persistence by using a volume, and a one-command startup with docker compose. Do not go outside the ai-version/ directory for any reason.
+```
+
+***Differences from mine***
+
+- **What it did better:** It wrote a database URL builder using `sqlalchemy` URL constructor. You just need to specify desired parameters (username, password port, host and database name), it constructs the URL for you. You can construct the URL yourself and put it in the `.env`, it will find it. It created a README to describe the API and startup
+- **What it got wrong:** It is not loading variables from the `.env`. It created it but forgot to write the loading logic. It still used hardcoded credentials.
+- **What I forgot to specify:** I don't think I forgot to specify anything.
